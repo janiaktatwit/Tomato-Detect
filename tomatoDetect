@@ -6,6 +6,8 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score
 
 #scikit-learn logistic regression (classification) model 
+SCREEN_SIZE=64 ## for adjusting screen resizing, ratio, etc
+AVG_AREA=-1 ## for determining if too small, dependent on SCREEN_SIZE (X for 64x64, Y for 128x128)
 
 def extract_image_features(imagePath):  #used with image files
     #extract ratio of red and circularity
@@ -16,12 +18,12 @@ def extract_image_features(imagePath):  #used with image files
     aspectRatio =0
     circularity = 0
     
-    img = cv2.resize(img,(128,128))
+    img = cv2.resize(img,(SCREEN_SIZE,SCREEN_SIZE))
     #red ratio feature
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     #red box
     box_red = cv2.inRange(hsv, (0,100,100), (10,255,255))
-    red_ratio = np.sum(box_red) / (128 * 128)
+    red_ratio = np.sum(box_red) / (SCREEN_SIZE * SCREEN_SIZE)
     # end red ratio feature
     # start circularity feature
     contours, _ = cv2.findContours(box_red, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -43,11 +45,11 @@ def extract_image_features(imagePath):  #used with image files
     return [red_ratio, circularity, aspectRatio, area]
 
 def extract_frame_features(frame): #for LIVE camera input
-    img = cv2.resize(frame, (128,128))
+    img = cv2.resize(frame, (SCREEN_SIZE,SCREEN_SIZE))
     # start red ratio 
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     box_red = cv2.inRange(hsv, (0,100,100),(10,255,255))
-    red_ratio = np.sum(box_red) / (128 * 128)
+    red_ratio = np.sum(box_red) / (SCREEN_SIZE * SCREEN_SIZE)
     # end red ratio feature
     # start circularity feature
     contours, _ = cv2.findContours(box_red, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -63,7 +65,7 @@ def extract_frame_features(frame): #for LIVE camera input
         # end circularity feature
         # start aspect ratio
         x, y, w, h = cv2.boundingRect(c)
-        print(cv2.boundingRect(c)) ##..?
+        print(cv2.boundingRect(c)) ##
         aspectRatio = w/h
         # end aspect ratio
         # maybe add matte vs glossy feature?
@@ -90,7 +92,7 @@ def train_model():
 
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25,random_state=42)
 
-    model = LogisticRegression()
+    model = LogisticRegression(max_iter=1000)
     model.fit(X_train, y_train)
 
     y_pred = model.predict(X_test)
@@ -123,12 +125,13 @@ def run_camera(model):
         for c in contours: ## DRAWS AND STORES EACH 
             area = cv2.contourArea(c)
             if area > 500:
+                print(area)
                 x, y, w, h = cv2.boundingRect(c)
                 boxes.append((x,y,w,h)) ## IMPORTANT
                 cv2.rectangle(frame, (x, y), (x+w, y+h), (0,255,0), 2)
         #bounding box end
 
-        label = str(len(boxes)) + " TOMATO DETECTED" if prediction == 1 else "NO TOMATO"
+        label = str(len(boxes)) + " TOMATO DETECTED" if prediction > 0 else "NO TOMATO"
         cv2.putText(frame, label, (20, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
 
         cv2.imshow("Tomato ML Recognition", frame)
