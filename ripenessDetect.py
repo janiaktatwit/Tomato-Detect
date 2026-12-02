@@ -11,11 +11,11 @@ SCREEN_SIZE=128 ## for adjusting screen resizing, ratio, etc (128 a lot less fli
 CAMERA_MAX_AREA_RATIO = 0.6 ##original .25
 FEATURE_MIN_AREA_RATIO = 0.0005 ##used for resized SCREEN_SIZE*SCREEN_SIZE
 CAMERA_MIN_AREA_RATIO = 0.0005 ##used for full resolution (native camera)
-CAMERA_WIDTH = 41#inch 41 at 36 inch; 27 at 24 inch
-CAMERA_HEIGHT = 31 #inch 31 at 36 inch; 21 at 24 inch
-OBJECT_AVG_DEPTH = 36 #inch 36; 24; 
-AVG_WIDTH = 60 #pixels at 128x128 60 at 36 inch; 84 at 24 inch;
-AVG_HEIGHT = 55 #pixels at 128x128 55 at 36 inch; 73 at 24 inch;
+CAMERA_WIDTH = 27 #inch 41 at 36 inch; 27 at 24 inch
+CAMERA_HEIGHT = 21 #inch 31 at 36 inch; 21 at 24 inch
+OBJECT_AVG_DEPTH = 24 #inch 36; 24; 
+AVG_WIDTH = 84 #pixels at 128x128 60 at 36 inch; 84 at 24 inch;
+AVG_HEIGHT = 73 #pixels at 128x128 55 at 36 inch; 73 at 24 inch;
 
 
 def extract_image_features(imagePath):
