@@ -96,11 +96,11 @@ def pad_to_square(img):
         cv2.BORDER_CONSTANT, value=(0, 0, 0)
     )
 
-def load_dataset(base_folder="dataset"):
+def load_dataset(base_folder="dataset_V2"):
     X = []
     y =[]
 
-    for folder, label in [("positives", 1), ("negatives", 0)]:
+    for folder, label in [("ripe", 2), ("unripe", 1), ("negative", 0)]:
         full_path = os.path.join(base_folder, folder)
         for file in os.listdir(full_path):
             path = os.path.join(full_path, file)
