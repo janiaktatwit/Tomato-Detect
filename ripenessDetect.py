@@ -19,6 +19,9 @@ AVG_HEIGHT = 73 #pixels at 128x128 55 at 36 inch; 73 at 24 inch;
 PURPLE = (180, 0, 180)   # BGR, highlighting unripe
 GREEN  = (0, 255, 0)     # BGR, highlighting ripe
 
+
+
+
 def extract_image_features(imagePath):
     img = cv2.imread(imagePath)
     if img is None:
@@ -39,6 +42,7 @@ def extract_features(img):
     mask = candidate_mask(img)
 
     red_frac = green_frac = circularity = aspectRatio = solidity = 0.0
+    brown_frac = mean_s = mean_v = 0.0                      # NEW defaults
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
     if contours:
@@ -46,14 +50,18 @@ def extract_features(img):
         area = cv2.contourArea(c)
 
         if area / total_area >= FEATURE_MIN_AREA_RATIO:
-            # color: fraction of the blob that is red / green
             blob = np.zeros_like(mask)
             cv2.drawContours(blob, [c], -1, 255, thickness=cv2.FILLED)
             blob_px = max(np.count_nonzero(blob), 1)
             red_frac   = np.count_nonzero(red_mask(hsv) & blob) / blob_px
             green_frac = np.count_nonzero(green_mask(hsv) & blob) / blob_px
 
-            # shape
+            # NEW: brown + overall color stats of the blob
+            brown = cv2.inRange(hsv, (10, 60, 40), (25, 255, 200))
+            brown_frac = np.count_nonzero(brown & blob) / blob_px
+            mean_h, mean_s, mean_v = cv2.mean(hsv, mask=blob)[:3]
+
+            # shape (unchanged)
             perimeter = cv2.arcLength(c, True)
             if perimeter > 0:
                 circularity = 4 * np.pi * area / (perimeter ** 2)
@@ -62,11 +70,11 @@ def extract_features(img):
             hull_area = cv2.contourArea(cv2.convexHull(c))
             solidity = area / hull_area if hull_area > 0 else 0.0
 
-    return [red_frac, green_frac, circularity, aspectRatio, solidity]
+    return [red_frac, green_frac, circularity, aspectRatio, solidity,brown_frac, mean_s / 255, mean_v / 255]      
 
 def red_mask(hsv):
-    return cv2.inRange(hsv, (0, 60, 40), (10, 255, 255)) | \
-           cv2.inRange(hsv, (165, 60, 40), (180, 255, 255))
+    return cv2.inRange(hsv, (0, 100, 70), (6, 255, 255)) | \
+           cv2.inRange(hsv, (165, 70, 70), (180, 255, 255))
 
 def green_mask(hsv):
     return cv2.inRange(hsv, (35, 50, 40), (85, 255, 255))
@@ -86,9 +94,56 @@ def clean_mask(mask, img):
     return filled
 
 def candidate_mask(img):
-    "Any red OR green tomato (ripe or unripe tomato candidates)"
+    "Any red OR green tomato"
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     return clean_mask(red_mask(hsv) | green_mask(hsv), img)
+
+import shutil
+
+def best_blob(img, min_color=0.6, min_area=300):
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    colored = red_mask(hsv) | green_mask(hsv)
+    cnts, _ = cv2.findContours(candidate_mask(img), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    best, best_score = None, 0
+    for c in cnts:
+        area = cv2.contourArea(c)
+        per = cv2.arcLength(c, True)
+        if area < min_area or per == 0:
+            continue
+        circ = 4 * np.pi * area / per**2
+        x, y, w, h = cv2.boundingRect(c)
+        extent = area / (w * h)
+        if circ < 0.7 or extent > 0.9 or min(w, h) / max(w, h) < 0.6:
+            continue
+
+        # fraction of the blob that is actually red/green
+        fill = np.zeros(img.shape[:2], np.uint8)
+        cv2.drawContours(fill, [c], -1, 255, thickness=cv2.FILLED)
+        color_frac = np.count_nonzero(colored & fill) / max(np.count_nonzero(fill), 1)
+        if color_frac < min_color:
+            continue
+
+        if area * circ > best_score:
+            best, best_score = c, area * circ
+    return best
+
+def save_crops(folder, out="debug_crops_v2"):
+    shutil.rmtree(out, ignore_errors=True)
+    os.makedirs(out, exist_ok=True)
+    kept = 0
+    for f in os.listdir(folder):
+        img = cv2.imread(os.path.join(folder, f))
+        if img is None:
+            continue
+        c = best_blob(img)
+        if c is None:
+            print("rejected:", f)
+            continue
+        x, y, w, h = cv2.boundingRect(c)
+        cv2.imwrite(os.path.join(out, f), img[y:y+h, x:x+w])
+        kept += 1
+    print("kept", kept, "crops in", os.path.abspath(out))
+
 
 def pad_to_square(img):
     h, w = img.shape[:2]
@@ -218,5 +273,6 @@ def run_camera(model):
     cv2.destroyAllWindows()
 
 if __name__ == "__main__":
+    save_crops("dataset_V2/ripe")
     model = train_model()
     run_camera(model)
