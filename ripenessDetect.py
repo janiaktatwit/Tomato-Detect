@@ -8,7 +8,7 @@ from sklearn.metrics import accuracy_score, classification_report
 #scikit-learn logistic regression (classification) model 
 SCREEN_SIZE=128 ## for adjusting screen resizing, ratio, etc (128 a lot less flickery)
 
-CAMERA_MAX_AREA_RATIO = 0.6 ##original .25
+CAMERA_MAX_AREA_RATIO = 0.5 ##original .25
 FEATURE_MIN_AREA_RATIO = 0.0005 ##used for resized SCREEN_SIZE*SCREEN_SIZE
 CAMERA_MIN_AREA_RATIO = 0.0005 ##used for full resolution (native camera)
 CAMERA_WIDTH = 27 #inch 41 at 36 inch; 27 at 24 inch
